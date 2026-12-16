@@ -7,4 +7,5 @@ if [[ $(git symbolic-ref --quiet --short HEAD) == main ]]; then
   echo "Refused: no commits or merges on main. Switch to another branch." >&2
   exit 1
 fi
-python3 "$(dirname "$0")/check_secrets.py" --staged
+py=python3; "$py" -c '' 2>/dev/null || py=python
+"$py" "$(dirname "$0")/check_secrets.py" --staged

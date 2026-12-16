@@ -11,6 +11,7 @@
 repo=claude-cleanroom
 folder=$(basename "$(git rev-parse --show-toplevel)")
 url=${2%/}
+py=python3; "$py" -c '' 2>/dev/null || py=python
 
 if [[ $folder != "$repo" ]]; then
   case "$url" in
@@ -31,9 +32,9 @@ while read -r _ local_sha remote_ref _; do
   fi
   # All zeros means the branch is being deleted
   if [[ $local_sha =~ [^0] ]]; then
-    python3 "$(dirname "$0")/check_secrets.py" --commits "$local_sha" --not --remotes || exit 1
+    "$py" "$(dirname "$0")/check_secrets.py" --commits "$local_sha" --not --remotes || exit 1
     if [[ $folder == "$repo" ]]; then
-      python3 "$(dirname "$0")/check_public.py" --commits "$local_sha" --not --remotes || exit 1
+      "$py" "$(dirname "$0")/check_public.py" --commits "$local_sha" --not --remotes || exit 1
     fi
   fi
 done

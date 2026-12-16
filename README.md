@@ -8,9 +8,12 @@ Start an isolated Claude Code project in one command. Several projects share one
 
 ## Requirements
 
-- macOS with Docker or OrbStack
+- macOS, Linux or Windows with Docker (on macOS also OrbStack)
 - VS Code with the Dev Containers extension
-- Python 3.10 or newer
+- Python 3.10 or newer, and Git
+- `gpg` for backups on Linux and Windows
+
+On Linux and Windows, read [docs/platforms.md](docs/platforms.md) first.
 
 ## Quick start
 
@@ -176,7 +179,7 @@ of git. Project history is part of the backup; root history is not.
 - DNS is open, so the firewall does not stop a deliberate attempt to leak data.
 - VS Code may forward your SSH agent and git credentials into containers.
 - `work/` is writable from the container. Don't run git in it on the host: a
-  repository made there can run commands on your Mac. New projects turn off
+  repository made there can run commands on your computer. New projects turn off
   repository detection in VS Code, and `doctor.py` fails on a `.git` in `work/`.
 - Claude running directly on the host is not contained. It asks before reading
   `env/` or `projects/*/private/` with its file tools, but those rules do not stop
