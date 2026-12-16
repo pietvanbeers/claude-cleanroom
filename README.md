@@ -1,3 +1,4 @@
+![Claude Cleanroom](docs/images/project_image.png)
 # Claude cleanroom
 
 [![secrets](https://github.com/pietvanbeers/claude-cleanroom/actions/workflows/secrets.yml/badge.svg?branch=main)](https://github.com/pietvanbeers/claude-cleanroom/actions/workflows/secrets.yml)
