@@ -16,7 +16,8 @@ if [[ -f $pidfile ]]; then
   rm -f "$pidfile"
 fi
 
-entries() { grep -vE '^[[:space:]]*(#|$)' /etc/allowed-domains.txt; }
+# The file may have Windows line endings after editing it there
+entries() { tr -d '\r' < /etc/allowed-domains.txt | grep -vE '^[[:space:]]*(#|$)'; }
 
 # Adds the current addresses of every host entry to the set
 allow_hosts() {

@@ -3,7 +3,7 @@
 Name:    doctor.py
 Purpose: Check that the host and every project are ready before you start.
 How:     1. Host: Python, Docker, VS Code and the Dev Containers extension.
-         2. Repository: env/ present, private, and ignored by git.
+         2. Repository: env/ present, private (not checked on Windows), and ignored by git.
          3. Per project: the env files it mounts still exist, private/ is only
             readable by you, and work/ holds no git repository. The container
             definition, Claude settings and secret hook are compared with the
@@ -47,8 +47,9 @@ def check(ok: bool, message: str, fix: str, level: str = "FAIL") -> bool:
 
 
 def output(*command: str) -> str | None:
+    program = shutil.which(command[0]) or command[0]  # on Windows "code" is code.cmd
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        done = subprocess.run((program, *command[1:]), capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return None
     return done.stdout if done.returncode == 0 else None
@@ -67,9 +68,16 @@ def open_entries(folder: Path) -> int:
     return count
 
 
+def check_private(folder: Path, name: str) -> None:
+    if os.name == "nt":  # Windows uses access lists, the mode bits say nothing there
+        report("info", f"{name} permissions are not checked on Windows")
+    else:
+        check(open_entries(folder) == 0, f"{name} is only accessible to you", "run ./setup.sh")
+
+
 def check_host() -> None:
     check(sys.version_info >= (3, 10), "Python 3.10 or newer", "install a newer Python")
-    check(output("docker", "info") is not None, "Docker is running", "start OrbStack or Docker")
+    check(output("docker", "info") is not None, "Docker is running", "start Docker, or OrbStack on macOS")
     if check(shutil.which("code") is not None, "VS Code 'code' command",
              "install it from the VS Code command palette", "warn"):
         extensions = (output("code", "--list-extensions") or "").lower().split()
@@ -80,7 +88,7 @@ def check_host() -> None:
 def check_repository() -> None:
     env = ROOT / "env"
     if check(env.is_dir() and not env.is_symlink(), "env/ folder", "run ./setup.sh"):
-        check(open_entries(env) == 0, "env/ is only accessible to you", "run ./setup.sh")
+        check_private(env, "env/")
     if (ROOT / ".git").exists():
         check(output("git", "-C", str(ROOT), "check-ignore", "-q", "env/probe") is not None,
               "git ignores env/", "restore .gitignore")
@@ -99,12 +107,12 @@ def nested_repositories(work: Path) -> list[str]:
 
 
 def read(path: Path) -> str | None:
-    return path.read_text() if path.is_file() and not path.is_symlink() else None
+    return path.read_text(encoding="utf-8") if path.is_file() and not path.is_symlink() else None
 
 
 def settings_match(path: Path) -> bool:
     """Equal to the template, with or without the hook for external skills."""
-    expected = json.loads((TEMPLATE / "work" / ".claude" / "settings.json").read_text())
+    expected = json.loads((TEMPLATE / "work" / ".claude" / "settings.json").read_text(encoding="utf-8"))
     try:
         mine = json.loads(read(path) or "")
     except ValueError:
@@ -126,14 +134,14 @@ def check_project(project: Path) -> None:
     if not check(config.is_file() and (project / "work").is_dir(), "layout",
                  "not created by new_project.py?"):
         return
-    text = config.read_text()
+    text = config.read_text(encoding="utf-8")
     chosen = ENV_MOUNT.findall(text)
     for name in chosen:
         check((ROOT / "env" / name).is_file(), f"env file {name}",
               "put it back or remove its mount from devcontainer.json")
     private = project / "private"
     if private.is_dir():
-        check(open_entries(private) == 0, "private/ is only accessible to you", "run ./setup.sh")
+        check_private(private, "private/")
     nested = nested_repositories(project / "work")
     check(not nested, "no git repository in work/",
           f"do not run git there, remove: {', '.join(nested)}")

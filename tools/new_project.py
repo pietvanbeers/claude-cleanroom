@@ -75,6 +75,11 @@ env/
 """
 
 
+def write(path: Path, text: str) -> None:
+    """UTF-8 with Unix line endings on every system, because containers read these files."""
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def env_files() -> list[str]:
     """Names only. Skips symlinks, .DS_Store, *.example and names with a comma."""
     found = []
@@ -152,7 +157,7 @@ def cleanroom_name() -> str:
 
 def init_git(project: Path) -> None:
     """Own repository, so git in the project never acts on the cleanroom."""
-    (project / ".gitignore").write_text(GITIGNORE)
+    write(project / ".gitignore", GITIGNORE)
     if not shutil.which("git") or not git(project, "init", "-q", "-b", "main"):
         sys.exit(f"git init failed. Do not use git in {project} until it has its own repository.")
     block_push(project)
@@ -167,7 +172,9 @@ def guard_secrets(repository: Path) -> None:
     hooks.mkdir(exist_ok=True)
     shutil.copy(ROOT / ".githooks" / "check_secrets.py", hooks / "check_secrets.py")
     hook = hooks / "pre-commit"
-    hook.write_text('#!/bin/sh\nexec python3 "$(dirname "$0")/check_secrets.py" --staged\n')
+    # Windows often has "python" only; "python3" there can be a Store placeholder
+    write(hook, "#!/bin/sh\npy=python3; \"$py\" -c '' 2>/dev/null || py=python\n"
+                'exec "$py" "$(dirname "$0")/check_secrets.py" --staged\n')
     hook.chmod(0o755)
 
 
@@ -176,7 +183,8 @@ def block_push(repository: Path) -> None:
     hooks = repository / ".git" / "hooks"
     hooks.mkdir(exist_ok=True)
     hook = hooks / "pre-push"
-    hook.write_text(
+    write(
+        hook,
         "#!/bin/sh\n"
         "# Refuses to push this project to the cleanroom repository.\n"
         f"name={shlex.quote(cleanroom_name())}\n"
@@ -205,18 +213,18 @@ def main() -> None:
     shutil.copytree(TEMPLATE, project, ignore=shutil.ignore_patterns(".DS_Store"))
 
     config = project / ".devcontainer" / "devcontainer.json"
-    text = devcontainer(config.read_text(), chosen)
-    config.write_text(text)
+    text = devcontainer(config.read_text(encoding="utf-8"), chosen)
+    write(config, text)
 
     if not skills:
         settings = project / "work" / ".claude" / "settings.json"
-        data = json.loads(settings.read_text())
+        data = json.loads(settings.read_text(encoding="utf-8"))
         del data["hooks"]["SessionStart"]
-        settings.write_text(json.dumps(data, indent=2) + "\n")
+        write(settings, json.dumps(data, indent=2) + "\n")
 
     entries = (["@public-internet"] if public else []) + subnets + ([SKILLS_HOST] if skills else [])
     if entries:
-        with (project / ".devcontainer" / "allowed-domains.txt").open("a") as handle:
+        with (project / ".devcontainer" / "allowed-domains.txt").open("a", encoding="utf-8", newline="\n") as handle:
             handle.write("\n# Network access chosen at project creation\n" + "\n".join(entries) + "\n")
     network = (f"- Public internet: {'yes' if public else 'no, only the listed hosts'}\n"
                f"- Internal subnets: {', '.join(subnets) or 'none'}\n"
@@ -224,8 +232,9 @@ def main() -> None:
 
     listing = "\n".join(f"- `/workspaces/env/{f}`" for f in chosen) or "- none"
     claude_md = project / "work" / "CLAUDE.md"
-    claude_md.write_text(
-        claude_md.read_text()
+    write(
+        claude_md,
+        claude_md.read_text(encoding="utf-8")
         .replace("{{PROJECT}}", name)
         .replace("{{DATE}}", datetime.date.today().isoformat())
         .replace("{{ENV_LIST}}", listing)
@@ -236,12 +245,13 @@ def main() -> None:
     # own hooks on the host as soon as VS Code looks at it.
     vscode = project / ".vscode"
     vscode.mkdir(exist_ok=True)
-    (vscode / "settings.json").write_text(json.dumps(VSCODE_SETTINGS, indent=2) + "\n")
+    write(vscode / "settings.json", json.dumps(VSCODE_SETTINGS, indent=2) + "\n")
 
     init_git(project)
     print(f"\nDone: {project}")
-    if shutil.which("code") and input("Open in VS Code now? [y/N] ").strip().lower() == "y":
-        subprocess.run(["code", str(project)], check=False)
+    code = shutil.which("code")  # full path: on Windows it is code.cmd
+    if code and input("Open in VS Code now? [y/N] ").strip().lower() == "y":
+        subprocess.run([code, str(project)], check=False)
         print("In VS Code choose: 'Reopen in Container'.")
 
 

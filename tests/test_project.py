@@ -1,5 +1,6 @@
 import contextlib
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -45,7 +46,8 @@ class ProjectTest(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()):
             new_project.main()
         self.project = self.root / "projects" / "demo"
-        subprocess.run(["chmod", "-R", "go-rwx", str(self.project / "private")], check=True)
+        if os.name != "nt":
+            subprocess.run(["chmod", "-R", "go-rwx", str(self.project / "private")], check=True)
 
     def doctor(self):
         doctor.failed = False
@@ -59,6 +61,12 @@ class ProjectTest(unittest.TestCase):
         self.assertNotIn("FAIL", output)
         self.assertNotIn("warn", output)
         self.assertIn("extra network access: 10.1.2.0/24", output)
+
+    def test_files_for_the_container_have_unix_line_endings(self):
+        for name in (".devcontainer/devcontainer.json", ".devcontainer/allowed-domains.txt",
+                     ".git/hooks/pre-commit", ".git/hooks/pre-push", "work/CLAUDE.md"):
+            with self.subTest(name=name):
+                self.assertNotIn(b"\r", (self.project / name).read_bytes())
 
     def test_repository_in_work_fails(self):
         subprocess.run(["git", "init", "-q", str(self.project / "work")], check=True)

@@ -77,6 +77,7 @@ class TranslateTest(unittest.TestCase):
         self.write("work/data/old.cfg", "hostname fw-acme\n")
         self.refused("encode")
 
+    @unittest.skipIf(sys.platform == "win32", "symlinks need extra rights on Windows")
     def test_stale_removal_does_not_follow_a_symlink(self):
         outside = self.project / "outside"
         outside.mkdir()
@@ -97,6 +98,7 @@ class TranslateTest(unittest.TestCase):
         self.refused("decode")
         self.assertFalse((self.project / "private/report").exists())
 
+    @unittest.skipIf(sys.platform == "win32", "symlinks need extra rights on Windows")
     def test_symlinked_output_folder_is_refused(self):
         (self.project / "work/output").rmdir()
         (self.project / "work/output").symlink_to(self.project / "private")

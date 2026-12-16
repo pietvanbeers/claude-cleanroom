@@ -22,3 +22,20 @@ jobs:
         run: shellcheck setup.sh .githooks/pre-* tools/.template/.devcontainer/init-firewall.sh
       - name: Container builds and the firewall holds
         run: bash tests/container.sh
+
+  # Host tools on the other systems. Separate job, so the required check "test" keeps its name.
+  test-host:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Setup script
+        shell: bash
+        run: ./setup.sh
