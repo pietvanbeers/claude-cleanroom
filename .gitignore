@@ -1,0 +1,49 @@
+# Secrets and variables
+env/
+.env
+.env.*
+*.env
+
+# Keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+*.kdbx
+id_rsa*
+id_ed25519*
+
+# Projects stay local (source data, translate tables, reports)
+projects/*
+!projects/.gitkeep
+
+# Chat history (can contain secrets)
+.claude-history/
+
+# Local Claude settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Editors and macOS
+.vscode/
+.idea/
+.DS_Store
+
+# Examples are always tracked
+!*.example
+env/

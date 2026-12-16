@@ -1,0 +1,2 @@
+# One package per line, pinned where possible
+requests==2.34.2

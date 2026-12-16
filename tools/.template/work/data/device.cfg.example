@@ -1,0 +1,3 @@
+hostname fw-a
+interface lan
+  address 198.18.0.10 255.255.255.0

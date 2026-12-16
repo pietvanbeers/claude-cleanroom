@@ -1,0 +1,9 @@
+# Add project hosts to allowed-domains.txt like this, then rebuild.
+api.example.com
+git.example.com:22
+192.0.2.10:8443
+# A whole internal subnet, or one TCP port on it
+10.1.2.0/24
+10.1.3.0/24:22
+# Every public address (private ranges stay closed)
+@public-internet

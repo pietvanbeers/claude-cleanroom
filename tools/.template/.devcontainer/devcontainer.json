@@ -1,0 +1,43 @@
+{
+  "name": "claude-${localWorkspaceFolderBasename}",
+  "build": { "dockerfile": "Dockerfile" },
+
+  // Needed by init-firewall.sh
+  "runArgs": [
+    // @ENV_FILE@
+    "--cap-add=NET_ADMIN", "--cap-add=NET_RAW"
+  ],
+
+  // Only work/ is visible. .devcontainer/ and private/ never enter the container.
+  "workspaceMount": "source=${localWorkspaceFolder}/work,target=/workspaces/project,type=bind",
+  "workspaceFolder": "/workspaces/project",
+  "mounts": [
+    "source=${localWorkspaceFolder}/work/.claude,target=/workspaces/project/.claude,type=bind,readonly",
+    "source=${localWorkspaceFolder}/../../scripts,target=/workspaces/scripts,type=bind,readonly",
+    "source=${localWorkspaceFolder}/../../CLAUDE.md,target=/workspaces/CLAUDE.md,type=bind,readonly",
+    // @ENV_MOUNTS@
+    // Own Claude config (plugins, login, memory) per project
+    "source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume"
+  ],
+
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    // Subscription token from the host (claude setup-token); empty means log in by hand
+    "CLAUDE_CODE_OAUTH_TOKEN": "${localEnv:CLAUDE_CODE_OAUTH_TOKEN}"
+  },
+  "remoteEnv": { "PATH": "/home/vscode/.venv/bin:/home/vscode/.local/bin:${containerEnv:PATH}" },
+
+  // Firewall first, so package installs already run behind it
+  "onCreateCommand": "sudo /usr/local/bin/init-firewall.sh",
+  "postCreateCommand": "test ! -f requirements.txt || pip install -r requirements.txt",
+  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+  "waitFor": "postStartCommand",
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "anthropic.claude-code"],
+      "settings": { "python.defaultInterpreterPath": "/home/vscode/.venv/bin/python" }
+    }
+  }
+}

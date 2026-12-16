@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Name:    pre-merge-commit
+# Purpose: The same checks for a merge commit as for a commit.
+exec "$(dirname "$0")/pre-commit"

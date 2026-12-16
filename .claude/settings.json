@@ -1,0 +1,38 @@
+{
+  "attribution": {
+    "sessionUrl": false
+  },
+  "permissions": {
+    "ask": [
+      "Read(/env/**)",
+      "Read(/projects/*/private/**)",
+      "Edit(/projects/*/private/**)"
+    ],
+    "deny": [
+      "Edit(/env/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/save_history.py\""
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/save_history.py\""
+          }
+        ]
+      }
+    ]
+  },
+  "cleanupPeriodDays": 365
+}

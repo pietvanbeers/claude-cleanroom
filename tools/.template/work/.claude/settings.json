@@ -1,0 +1,48 @@
+{
+  "attribution": {
+    "sessionUrl": false
+  },
+  "permissions": {
+    "ask": [
+      "Read(//workspaces/env/**)"
+    ],
+    "deny": [
+      "Edit(//workspaces/env/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/../scripts/fetch_skills.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/../scripts/save_history.py\""
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/../scripts/save_history.py\""
+          }
+        ]
+      }
+    ]
+  },
+  "cleanupPeriodDays": 365
+}

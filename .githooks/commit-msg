@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Name:    commit-msg
+# Purpose: No Claude session link in a commit message.
+# Usage:   run by git; setup.sh sets core.hooksPath to .githooks.
+exec python3 "$(dirname "$0")/check_public.py" --message "$1"

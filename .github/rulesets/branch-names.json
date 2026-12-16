@@ -1,0 +1,20 @@
+{
+  "name": "branch-names",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["~ALL"],
+      "exclude": [
+        "~DEFAULT_BRANCH",
+        "refs/heads/feat/**/*",
+        "refs/heads/fix/**/*",
+        "refs/heads/docs/**/*",
+        "refs/heads/chore/**/*",
+        "refs/heads/refactor/**/*"
+      ]
+    }
+  },
+  "bypass_actors": [],
+  "rules": [{ "type": "creation" }]
+}

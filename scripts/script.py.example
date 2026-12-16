@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""
+Name:    script.py
+Purpose: Example layout for a reusable script: list the keys in a variable file.
+How:     Reads lines of KEY=value and prints only the keys.
+Usage:   python3 scripts/script.py <file>
+Input:   path to a variable file.
+Output:  key names on stdout, never values.
+"""
+import sys
+from pathlib import Path
+
+for line in Path(sys.argv[1]).read_text().splitlines():
+    if "=" in line and not line.lstrip().startswith("#"):
+        print(line.split("=", 1)[0].strip())

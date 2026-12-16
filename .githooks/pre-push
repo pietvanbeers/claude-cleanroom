@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Name:    pre-push
+# Purpose: Never push to main, and never push secrets.
+# How:     1. Refuses every push that updates main, on any remote.
+#          2. In a clone under another folder name: refuses the cleanroom.
+#          3. In the cleanroom: branches must be feat/, fix/, docs/, chore/
+#             or refactor/.
+#          4. Runs check_secrets.py on every commit that is new to the remote.
+#          5. In the cleanroom: no session links or personal email addresses.
+# Usage:   run by git; setup.sh sets core.hooksPath to .githooks.
+repo=claude-cleanroom
+folder=$(basename "$(git rev-parse --show-toplevel)")
+url=${2%/}
+
+if [[ $folder != "$repo" ]]; then
+  case "$url" in
+    */$repo|*/$repo.git|*:$repo|*:$repo.git)
+      echo "Refused: $2 is the cleanroom repository." >&2; exit 1;;
+  esac
+fi
+
+while read -r _ local_sha remote_ref _; do
+  if [[ $remote_ref == refs/heads/main ]]; then
+    echo "Refused: never push to main. Push a branch and open a pull request." >&2
+    exit 1
+  fi
+  if [[ $folder == "$repo" && $remote_ref == refs/heads/* &&
+        ! $remote_ref =~ ^refs/heads/(feat|fix|docs|chore|refactor)/ ]]; then
+    echo "Refused: name the branch feat/..., fix/..., docs/..., chore/... or refactor/..." >&2
+    exit 1
+  fi
+  # All zeros means the branch is being deleted
+  if [[ $local_sha =~ [^0] ]]; then
+    python3 "$(dirname "$0")/check_secrets.py" --commits "$local_sha" --not --remotes || exit 1
+    if [[ $folder == "$repo" ]]; then
+      python3 "$(dirname "$0")/check_public.py" --commits "$local_sha" --not --remotes || exit 1
+    fi
+  fi
+done
+exit 0

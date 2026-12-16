@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Name:    pre-commit (also run by pre-merge-commit)
+# Purpose: No commits or merges on main, and no secrets in a commit.
+# How:     Refuses when the current branch is main, then runs check_secrets.py.
+# Usage:   run by git; setup.sh sets core.hooksPath to .githooks.
+if [[ $(git symbolic-ref --quiet --short HEAD) == main ]]; then
+  echo "Refused: no commits or merges on main. Switch to another branch." >&2
+  exit 1
+fi
+python3 "$(dirname "$0")/check_secrets.py" --staged
